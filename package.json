@@ -1,0 +1,15 @@
+{
+  "name": "bootcamp-ia-prueba-salida",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plataforma de examenes de bootcamp con Netlify Database",
+  "dependencies": {
+    "@netlify/database": "^1.0.0",
+    "drizzle-orm": "^1.0.0-beta.22"
+  },
+  "devDependencies": {
+    "@netlify/functions": "^5.2.2",
+    "drizzle-kit": "^1.0.0-beta.22",
+    "typescript": "^6.0.3"
+  }
+}
