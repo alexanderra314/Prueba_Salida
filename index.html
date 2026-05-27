@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tech Bootcamp </title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-shape bg-shape-a"></div>
+  <div class="bg-shape bg-shape-b"></div>
+
+  <header class="topbar glass">
+    <div class="brand">
+      <div class="brand-icon">TB</div>
+      <div>
+        <p class="brand-title">Bootcamp IA - Prueba de Salida</p>
+        <p class="brand-subtitle">Evaluacion online</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="themeToggleBtn" class="btn btn-ghost" type="button" aria-label="Cambiar tema">Modo oscuro</button>
+      <button id="adminAccessBtn" class="btn btn-ghost" type="button">Administrador</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="welcomeSection" class="card panel active">
+      <h1>Bienvenido</h1>
+      <p class="panel-copy">Completa tus datos para iniciar.</p>
+
+      <form id="startForm" class="form-grid" novalidate>
+        <label class="field">
+          <span>Nombre completo</span>
+          <input id="fullName" type="text" autocomplete="name" placeholder="Ej: Ana Perez" required />
+          <small class="error-text"></small>
+        </label>
+
+        <label class="field">
+          <span>Cedula</span>
+          <input id="idNumber" type="text" inputmode="numeric" placeholder="Solo numeros" required />
+          <small class="error-text"></small>
+        </label>
+
+        <label class="field field-full">
+          <span>Correo electronico</span>
+          <input id="email" type="email" autocomplete="email" placeholder="correo@dominio.com" required />
+          <small class="error-text"></small>
+        </label>
+
+        <button id="startTestBtn" class="btn btn-primary field-full" type="submit">Iniciar Test</button>
+      </form>
+    </section>
+
+    <section id="examSection" class="card panel hidden">
+      <div class="exam-head">
+        <div>
+          <h2>Examen en curso</h2>
+          <p id="progressLabel" class="muted">Pregunta 1 de 50</p>
+        </div>
+        <div class="exam-meta">
+          <p id="answeredCounter" class="badge">Respondidas: 0 / 50</p>
+          <p id="timerLabel" class="badge badge-timer hidden">Tiempo: --:--</p>
+        </div>
+      </div>
+
+      <div class="progress-track">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+
+      <div id="questionsContainer" class="questions-stack"></div>
+
+      <div class="exam-actions">
+        <button id="prevBtn" class="btn btn-ghost" type="button">Anterior</button>
+        <button id="nextBtn" class="btn btn-ghost" type="button">Siguiente</button>
+        <button id="submitBtn" class="btn btn-primary" type="button">Enviar examen</button>
+      </div>
+    </section>
+
+    <section id="resultSection" class="card panel hidden">
+      <h2>Resultado final</h2>
+      <div class="result-grid">
+        <article class="metric-card">
+          <p>Puntaje</p>
+          <h3 id="resultScore">0 / 100</h3>
+        </article>
+        <article class="metric-card">
+          <p>Correctas</p>
+          <h3 id="resultCorrect">0</h3>
+        </article>
+        <article class="metric-card">
+          <p>Incorrectas</p>
+          <h3 id="resultIncorrect">0</h3>
+        </article>
+        <article class="metric-card">
+          <p>Porcentaje</p>
+          <h3 id="resultPercent">0%</h3>
+        </article>
+      </div>
+      <p id="resultMessage" class="result-message"></p>
+      <button id="backHomeBtn" class="btn btn-ghost" type="button">Volver al inicio</button>
+    </section>
+
+    <section id="adminLoginSection" class="card panel hidden">
+      <h2>Acceso administrador</h2>
+      <!-- <p class="panel-copy">Credenciales por defecto: admin / admin123</p> -->
+      <form id="adminLoginForm" class="form-grid" novalidate>
+        <label class="field">
+          <span>Usuario</span>
+          <input id="adminUser" type="text" required />
+          <small class="error-text"></small>
+        </label>
+        <label class="field">
+          <span>Contrasena</span>
+          <input id="adminPass" type="password" required />
+          <small class="error-text"></small>
+        </label>
+        <button class="btn btn-primary field-full" type="submit">Ingresar</button>
+      </form>
+      <button id="adminBackBtn" class="btn btn-ghost" type="button">Volver</button>
+    </section>
+
+    <section id="adminSection" class="panel hidden">
+      <div class="admin-grid">
+        <article class="card">
+          <div class="card-head">
+            <h2>Dashboard</h2>
+            <button id="adminLogoutBtn" class="btn btn-ghost" type="button">Cerrar sesion</button>
+          </div>
+          <div class="quick-metrics" id="quickMetrics"></div>
+          <canvas id="resultsChart" height="120"></canvas>
+        </article>
+
+        <article class="card">
+          <h3>Configuracion</h3>
+          <div class="config-grid">
+            <label class="switch-row">
+              <span>Temporizador activo</span>
+              <input id="cfgTimerEnabled" type="checkbox" />
+            </label>
+            <label class="switch-row">
+              <span>Habilitar examen por usuario</span>
+              <input id="cfgEnableUserExam" type="checkbox" checked />
+            </label>
+            <label class="field">
+              <span>Cedula objetivo</span>
+              <input id="cfgUserId" type="text" placeholder="Ej: 123456" />
+            </label>
+            <label class="field">
+              <span>Minutos para esta cedula</span>
+              <input id="cfgUserMinutes" type="number" min="1" max="300" placeholder="Ej: 45" />
+            </label>
+            <div class="config-actions field-full">
+              <button id="cfgSaveMinutesBtn" class="btn btn-ghost" type="button">Asignar tiempo</button>
+              <button id="cfgToggleExamBtn" class="btn btn-ghost" type="button">Activar/Desactivar examen</button>
+              <button id="cfgBlockUserBtn" class="btn btn-ghost" type="button">Bloquear/Desbloquear usuario</button>
+              <button id="cfgResetAttemptsBtn" class="btn btn-ghost" type="button">Reiniciar intentos</button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <article class="card admin-table-wrap">
+        <div class="table-head">
+          <h3>Resultados</h3>
+          <div class="table-tools">
+            <input id="searchInput" type="search" placeholder="Buscar nombre, cedula o correo" />
+            <input id="dateFrom" type="date" />
+            <input id="dateTo" type="date" />
+            <button id="applyFiltersBtn" class="btn btn-ghost" type="button">Filtrar</button>
+            <button id="exportExcelBtn" class="btn btn-primary" type="button">Exportar Excel</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table id="resultsTable">
+            <thead>
+              <tr>
+                <th data-sort="name">Nombre</th>
+                <th data-sort="idNumber">Cedula</th>
+                <th data-sort="email">Correo</th>
+                <th data-sort="date">Fecha</th>
+                <th data-sort="score">Puntaje</th>
+                <th data-sort="percent">Porcentaje</th>
+                <th data-sort="timeUsed">Tiempo usado</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          <button id="pagePrevBtn" class="btn btn-ghost" type="button">Anterior</button>
+          <span id="pageInfo">Pagina 1</span>
+          <button id="pageNextBtn" class="btn btn-ghost" type="button">Siguiente</button>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer glass">
+    <p>Ingeniero Alexander Rodriguez y Ingeniero Alexander Ocoro</p>
+  </footer>
+
+  <div id="loader" class="loader hidden" aria-live="polite" aria-label="Cargando">
+    <div class="spinner"></div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <dialog id="confirmModal" class="confirm-modal">
+    <h3 id="confirmTitle">Confirmar accion</h3>
+    <p id="confirmText">Estas seguro?</p>
+    <div class="modal-actions">
+      <button id="confirmCancelBtn" class="btn btn-ghost" type="button">Cancelar</button>
+      <button id="confirmAcceptBtn" class="btn btn-primary" type="button">Aceptar</button>
+    </div>
+  </dialog>
+
+  <script src="questions.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="admin.js" defer></script>
+</body>
+</html>

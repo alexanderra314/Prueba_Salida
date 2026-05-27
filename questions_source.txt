@@ -1,0 +1,502 @@
+﻿Prueba de Salida
+ Final â€“ Inteligencia Artificial (50 Preguntas)
+1. Historia y EvoluciÃ³n de la IA
+Pregunta 1:
+ Â¿QuiÃ©n propuso el Test de 
+Turing
+ en la dÃ©cada de 1950?
+A) John McCarthy
+B) Alan 
+Turing
+
+âœ…
+C) Marvin 
+Minsky
+D) Seymour 
+Papert
+Pregunta 2:
+ Â¿QuÃ© evento de 1956 marcÃ³ el inicio formal de la IA como disciplina?
+A) CreaciÃ³n de 
+Deep
+ Blue
+B) Conferencia de 
+Dartmouth
+
+âœ…
+C) InvenciÃ³n de 
+PageRank
+D) Desarrollo de 
+Siri
+Pregunta 3:
+ Â¿QuÃ© caracteriza a la IA dÃ©bil?
+A) Busca igualar la inteligencia humana
+B) Se centra en tareas especÃ­ficas 
+âœ…
+C) Aprende de manera autÃ³noma
+D) No requiere intervenciÃ³n humana
+2. Ãreas de la IA
+Pregunta 4:
+ Â¿QuÃ© Ã¡rea permite a las mÃ¡quinas entender y generar lenguaje humano?
+A) VisiÃ³n por computadora
+B) RobÃ³tica
+C) Procesamiento del lenguaje natural (NLP) 
+âœ…
+D) Redes neuronales
+Pregunta 5:
+ Â¿CuÃ¡l es una aplicaciÃ³n tÃ­pica de visiÃ³n por computadora?
+A) TraducciÃ³n automÃ¡tica
+B) DiagnÃ³stico mÃ©dico por imÃ¡genes 
+âœ…
+C) 
+Chatbots
+D) Sistemas expertos
+Pregunta 6:
+ Â¿QuÃ© campo integra IA para realizar tareas fÃ­sicas de manera autÃ³noma?
+A) RobÃ³tica 
+âœ…
+B) Machine 
+Learning
+C) Redes neuronales
+D) Big Data
+3. Reconocimiento de ImÃ¡genes
+Pregunta 7:
+ Â¿QuÃ© tÃ©cnica clÃ¡sica describe la forma de los objetos mediante gradientes?
+A) SIFT
+B) HOG 
+âœ…
+C) GAN
+D) CNN
+Pregunta 8:
+ Â¿QuÃ© capa de una CNN reduce la 
+dimensionalidad
+ y evita sobreajuste?
+A) 
+Convolucional
+B) 
+Pooling
+
+âœ…
+C) 
+Fully
+
+Connected
+D) 
+ReLU
+Pregunta 9:
+ Â¿QuÃ© conjunto de datos contiene mÃ¡s de 3 millones de imÃ¡genes faciales de 9,000 individuos?
+A) LFW
+B) CASIA-
+WebFace
+C) VGGFace2 
+âœ…
+D) MS-Celeb-1M
+Pregunta 10:
+ Â¿QuÃ© problema afecta al reconocimiento cuando un objeto estÃ¡ parcialmente oculto?
+A) Escala
+B) OclusiÃ³n 
+âœ…
+C) RotaciÃ³n
+D) Ruido
+4. Condiciones del Contexto y Plan de ImplementaciÃ³n
+Pregunta 11:
+ Â¿CuÃ¡l es el primer paso en la metodologÃ­a de implementaciÃ³n de IA?
+A) Entrenamiento del modelo
+B) DefiniciÃ³n del problema 
+âœ…
+C) SelecciÃ³n de algoritmos
+D) Monitoreo
+Pregunta 12:
+ Â¿QuÃ© aspecto es crÃ­tico en la recopilaciÃ³n de datos?
+A) Cantidad
+B) Calidad 
+âœ…
+C) Velocidad
+D) Escalabilidad
+Pregunta 13:
+ Â¿QuÃ© se debe considerar al seleccionar herramientas de IA?
+A) Facilidad de integraciÃ³n 
+âœ…
+B) Popularidad
+C) Precio
+D) NÃºmero de usuarios
+Pregunta 14:
+ Â¿QuÃ© recurso es esencial para entrenar modelos de IA?
+A) Hardware
+B) Datos 
+âœ…
+C) Publicidad
+D) Redes sociales
+Pregunta 15:
+ Â¿QuÃ© tÃ©cnica se usa para limpiar y normalizar datos?
+A) 
+Preprocesamiento
+
+âœ…
+B) 
+Clustering
+C) RegresiÃ³n
+D) 
+TokenizaciÃ³n
+5. IA Generativa
+Pregunta 16:
+ Â¿QuÃ© diferencia la IA generativa de la tradicional?
+A) Usa reglas explÃ­citas
+B) Crea contenido nuevo 
+âœ…
+C) Solo clasifica datos
+D) No requiere entrenamiento
+Pregunta 17:
+ Â¿QuÃ© arquitectura se usa en imÃ¡genes generativas?
+A) CNN
+B) GAN 
+âœ…
+C) SVM
+D) Ãrboles de decisiÃ³n
+Pregunta 18:
+ Â¿QuÃ© modelo se usa para generaciÃ³n de texto?
+A) GPT 
+âœ…
+B) 
+ResNet
+C) 
+AlexNet
+D) ARIMA
+Pregunta 19:
+ Â¿QuÃ© herramienta de IA generativa transforma fotos en obras de arte con estilos de artistas famosos?
+A) 
+Jasper
+B) 
+DeepArt
+
+âœ…
+C) 
+Runway
+ ML
+D) 
+Stable
+
+Diffusion
+Pregunta 20:
+ Â¿QuÃ© ventaja ofrece la IA generativa en 
+branding
+ respecto al diseÃ±o tradicional?
+A) Mayor costo
+B) Creatividad rÃ¡pida y rentable 
+âœ…
+C) Menor personalizaciÃ³n
+D) Procesos mÃ¡s largos
+6. Aplicaciones de la IA
+Pregunta 21:
+ Â¿QuÃ© aplicaciÃ³n mÃ©dica usa IA para detectar enfermedades en imÃ¡genes?
+A) 
+Chatbots
+B) RadiologÃ­a 
+âœ…
+C) TraducciÃ³n automÃ¡tica
+D) RobÃ³tica industrial
+Pregunta 22:
+ Â¿QuÃ© sector usa IA para optimizar rutas y flotas?
+A) EducaciÃ³n
+B) Transporte 
+âœ…
+C) Finanzas
+D) Marketing
+Pregunta 23:
+ Â¿QuÃ© plataforma usa IA para recomendaciones personalizadas?
+A) 
+Netflix
+
+âœ…
+B) 
+Canva
+C) 
+GitHub
+D) Zoom
+7. GestiÃ³n de Datos y LibrerÃ­as de 
+Python
+Pregunta 24:
+ Â¿QuÃ© tipo de datos son organizados en tablas?
+A) No estructurados
+B) Estructurados 
+âœ…
+C) SemÃ¡nticos
+D) Aleatorios
+Pregunta 25:
+ Â¿QuÃ© algoritmo predice valores continuos?
+A) RegresiÃ³n 
+âœ…
+B) 
+Clustering
+C) Ãrbol de decisiÃ³n
+D) 
+Naive
+
+Bayes
+Pregunta 26:
+ Â¿QuÃ© plataforma ofrece 
+AutoML
+ para IA?
+A) Google Cloud AI 
+âœ…
+B) 
+Canva
+C) 
+Midjourney
+D) 
+GitMind
+Pregunta 27:
+ Â¿QuÃ© librerÃ­a se usa para anÃ¡lisis de datos estructurados?
+A) Pandas 
+âœ…
+B) 
+NumPy
+C) 
+Matplotlib
+D) 
+Seaborn
+Pregunta 28:
+ Â¿QuÃ© estructura maneja 
+NumPy
+?
+A) 
+DataFrames
+B) 
+Arrays
+
+âœ…
+C) Series
+D) Diccionarios
+Pregunta 29:
+ Â¿QuÃ© librerÃ­a se usa para visualizaciones estadÃ­sticas atractivas?
+A) 
+Seaborn
+
+âœ…
+B) Pandas
+C) 
+TensorFlow
+D) 
+PyTorch
+8. Aprendizaje AutomÃ¡tico
+Pregunta 30:
+ Â¿QuÃ© diferencia la programaciÃ³n tradicional del ML?
+A) ML aprende de datos 
+âœ…
+B) ML requiere reglas explÃ­citas
+C) ML no usa algoritmos
+D) ML no generaliza
+Pregunta 31:
+ Â¿QuÃ© tipo de datos requieren NLP o CNN?
+A) Estructurados
+B) No estructurados 
+âœ…
+C) Tabulares
+D) NumÃ©ricos
+Pregunta 32:
+ Â¿QuÃ© tÃ©cnica usa redes neuronales profundas?
+A) 
+Deep
+
+Learning
+
+âœ…
+B) Ãrboles de decisiÃ³n
+C) RegresiÃ³n lineal
+D) 
+Clustering
+9. Aprendizaje Supervisado, No Supervisado y Refuerzo
+Pregunta 33:
+ Â¿QuÃ© caracteriza al aprendizaje supervisado?
+A) Usa datos sin etiquetas
+B) Usa datos etiquetados 
+âœ…
+C) No requiere entrenamiento
+D) Solo detecta anomalÃ­as
+Pregunta 34:
+ Â¿QuÃ© algoritmo de 
+clustering
+ agrupa por densidad?
+A) K-
+Means
+B) DBSCAN 
+âœ…
+C) PCA
+D) ARIMA
+Pregunta 35:
+ Â¿QuÃ© algoritmo de refuerzo usa tabla Q?
+A) SVM
+B) Q-
+Learning
+
+âœ…
+C) 
+Random
+
+Forest
+D) LSTM
+10. 
+Chatbots
+ y NLP
+Pregunta 36:
+ Â¿QuÃ© modelo tradicional mide la relevancia de una palabra en documentos?
+A) Word2Vec
+B) TF-IDF 
+âœ…
+C) LSTM
+D) BERT
+Pregunta 37:
+ Â¿QuÃ© tipo de anÃ¡lisis busca interpretar el significado del texto?
+A) LÃ©xico
+B) SintÃ¡ctico
+C) SemÃ¡ntico 
+âœ…
+D) PragmÃ¡tico
+Pregunta 38:
+ Â¿QuÃ© rol cumple el NLP en 
+chatbots
+ al identificar nombres, fechas o lugares?
+A) Intenciones
+B) Entidades 
+âœ…
+C) Respuestas
+D) Contextos
+Pregunta 39:
+ Â¿QuÃ© modelo avanzado genera respuestas naturales en 
+chatbots
+?
+A) TF-IDF
+B) GPT 
+âœ…
+C) SIFT
+D) HOG
+11. Flujos de ConversaciÃ³n
+Pregunta 40:
+ Â¿QuÃ© recurso se usa cuando el 
+chatbot
+ no entiende la intenciÃ³n del usuario?
+A) Contexto
+B) 
+Fallback
+
+âœ…
+C) Entidad
+D) Respuesta
+Pregunta 41:
+ Â¿QuÃ© tÃ©cnica permite al 
+chatbot
+ recordar datos de interacciones previas?
+A) Intenciones
+B) Contextos 
+âœ…
+C) Respuestas
+D) 
+Webhooks
+Pregunta 42:
+ Â¿QuÃ© herramienta permite que un 
+chatbot
+ ejecute acciones externas en tiempo real?
+A) 
+Regex
+B) 
+Webhooks
+
+âœ…
+C) 
+Pooling
+D) GAN
+12. Asistentes Virtuales
+Pregunta 43:
+ Â¿QuÃ© asistente virtual fue lanzado en 2011 como el primero en 
+smartphones
+?
+A) Alexa
+B) 
+Siri
+
+âœ…
+C) Google 
+Assistant
+D) 
+Cortana
+Pregunta 44:
+ Â¿QuÃ© asistente se caracteriza por su ecosistema de â€œ
+Skills
+â€?
+A) Google 
+Assistant
+B) Alexa 
+âœ…
+C) 
+Siri
+D) 
+Cortana
+Pregunta 45:
+ Â¿QuÃ© componente de NLU permite identificar parÃ¡metros como fecha o lugar?
+A) IntenciÃ³n
+B) Entidades 
+âœ…
+C) Contexto
+D) Respuesta
+Pregunta 46:
+ Â¿QuÃ© asistente de Google evolucionÃ³ a partir de Google 
+Now
+ en 2016?
+A) 
+Siri
+B) Alexa
+C) Google 
+Assistant
+
+âœ…
+D) 
+Cortana
+Pregunta 47:
+ Â¿QuÃ© asistente se integra principalmente con el ecosistema Apple y 
+HomeKit
+?
+A) 
+Siri
+
+âœ…
+B) Alexa
+C) Google 
+Assistant
+D) 
+Cortana
+13. NLU y Flujos de InteracciÃ³n
+Pregunta 48:
+ Â¿QuÃ© significa NLU en asistentes virtuales?
+A) Natural 
+Language
+
+Understanding
+
+âœ…
+B) Neural 
+Learning
+
+Unit
+C) 
+Numeric
+
+Language
+
+Utility
+D) Network 
+Logic
+
+Usage
+Pregunta 49:
+ Â¿QuÃ© recurso se usa para mantener la continuidad en una conversaciÃ³n de mÃºltiples pasos?
+A) ParÃ¡metros
+B) Contexto 
+âœ…
+C) IntenciÃ³n
+D) Respuesta
+Pregunta 50:
+ Â¿QuÃ© ventaja ofrece el uso de NLU avanzado en asistentes virtuales?
+A) Respuestas mÃ¡s mecÃ¡nicas
+B) InterpretaciÃ³n de frases complejas 
+âœ…
+C) Menor flexibilidad
+D) EliminaciÃ³n del contexto
