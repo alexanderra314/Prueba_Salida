@@ -1,25 +1,10 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "bootcamp_test_store_v1";
   const SESSION_KEY = "bootcamp_test_active_session_v1";
   const ADMIN_SESSION_KEY = "bootcamp_admin_session_v1";
   const THEME_KEY = "bootcamp_theme_v1";
-  const SECRET = "btp_front_salt_2026";
   const PER_PAGE = 5;
-
-  const defaultStore = {
-    config: {
-      timerEnabled: true,
-      defaultMinutes: 60,
-      userTimes: {},
-      userExamEnabled: {},
-      blockedUsers: {},
-      attemptsById: {},
-      maxAttempts: 1
-    },
-    results: []
-  };
 
   const state = {
     user: null,
@@ -30,7 +15,10 @@
     endsAt: null,
     timerInterval: null,
     submitted: false,
-    token: ""
+    examId: null,
+    timerEnabled: false,
+    timerMinutes: 60,
+    userId: null,
   };
 
   const el = {
@@ -66,43 +54,8 @@
     confirmTitle: document.getElementById("confirmTitle"),
     confirmText: document.getElementById("confirmText"),
     confirmCancelBtn: document.getElementById("confirmCancelBtn"),
-    confirmAcceptBtn: document.getElementById("confirmAcceptBtn")
+    confirmAcceptBtn: document.getElementById("confirmAcceptBtn"),
   };
-
-  function deepClone(value) {
-    return JSON.parse(JSON.stringify(value));
-  }
-
-  function safeParse(json, fallback) {
-    try {
-      return JSON.parse(json);
-    } catch (error) {
-      return fallback;
-    }
-  }
-
-  function getStore() {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return deepClone(defaultStore);
-
-    const parsed = safeParse(raw, deepClone(defaultStore));
-    return {
-      config: {
-        ...defaultStore.config,
-        ...(parsed.config || {}),
-        userTimes: { ...(parsed.config?.userTimes || {}) },
-        userExamEnabled: { ...(parsed.config?.userExamEnabled || {}) },
-        blockedUsers: { ...(parsed.config?.blockedUsers || {}) },
-        attemptsById: { ...(parsed.config?.attemptsById || {}) }
-      },
-      results: Array.isArray(parsed.results) ? parsed.results : []
-    };
-  }
-
-  function saveStore(store) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-    window.dispatchEvent(new CustomEvent("bootcamp:store-updated"));
-  }
 
   function setTheme(mode) {
     document.body.classList.toggle("dark", mode === "dark");
@@ -183,10 +136,6 @@
     });
   }
 
-  function seededToken(idNumber, startedAt) {
-    return btoa(`${idNumber}|${startedAt}|${SECRET}`);
-  }
-
   function shuffleArray(source) {
     const arr = [...source];
     for (let i = arr.length - 1; i > 0; i -= 1) {
@@ -196,39 +145,16 @@
     return arr;
   }
 
-  function prepareQuestions() {
-    const shuffledQuestions = shuffleArray(window.questions || []).map((question) => {
-      const optionOrder = shuffleArray(question.options);
+  function prepareQuestions(rawQuestions) {
+    return shuffleArray(rawQuestions).map((q) => {
+      const optionOrder = shuffleArray(q.options);
       return {
-        prompt: question.question,
+        id: q.id,
+        prompt: q.question,
         options: optionOrder,
-        correctAnswer: question.answer
+        correctAnswer: q.answer,
       };
     });
-    return shuffledQuestions;
-  }
-
-  function getAttemptCount(store, idNumber) {
-    const attempts = Number(store.config.attemptsById[idNumber] || 0);
-    const resultAttempts = store.results.filter((result) => result.idNumber === idNumber).length;
-    return Math.max(attempts, resultAttempts);
-  }
-
-  function canUserStart(store, idNumber) {
-    if (store.config.blockedUsers[idNumber]) {
-      return { ok: false, reason: "Tu usuario esta bloqueado. Contacta al administrador." };
-    }
-
-    const examEnabledFlag = store.config.userExamEnabled[idNumber];
-    if (typeof examEnabledFlag === "boolean" && !examEnabledFlag) {
-      return { ok: false, reason: "El examen esta deshabilitado para esta cedula." };
-    }
-
-    if (getAttemptCount(store, idNumber) >= store.config.maxAttempts) {
-      return { ok: false, reason: "Ya existe un intento registrado para esta cedula." };
-    }
-
-    return { ok: true };
   }
 
   function formatDuration(seconds) {
@@ -246,8 +172,9 @@
       page: state.page,
       startedAt: state.startedAt,
       endsAt: state.endsAt,
-      token: state.token,
-      submitted: state.submitted
+      submitted: state.submitted,
+      examId: state.examId,
+      userId: state.userId,
     };
     localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
   }
@@ -259,15 +186,16 @@
   function restoreSession() {
     const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return false;
-    const session = safeParse(raw, null);
-    if (!session || session.submitted) return false;
-    if (!session.user || !Array.isArray(session.preparedQuestions) || !Array.isArray(session.answers)) return false;
 
-    const expected = seededToken(session.user.idNumber, session.startedAt);
-    if (session.token !== expected) {
-      clearSession();
+    let session;
+    try {
+      session = JSON.parse(raw);
+    } catch {
       return false;
     }
+
+    if (!session || session.submitted) return false;
+    if (!session.user || !Array.isArray(session.preparedQuestions) || !Array.isArray(session.answers)) return false;
 
     state.user = session.user;
     state.preparedQuestions = session.preparedQuestions;
@@ -275,8 +203,9 @@
     state.page = session.page || 0;
     state.startedAt = session.startedAt;
     state.endsAt = session.endsAt;
-    state.token = session.token;
     state.submitted = false;
+    state.examId = session.examId;
+    state.userId = session.userId;
 
     renderExam();
     showSection(el.examSection);
@@ -403,33 +332,38 @@
     return { correct, incorrect, percent, score };
   }
 
-  function appendResultAndPersist(resultMetrics, forced = false) {
-    const store = getStore();
-
+  async function submitResultToServer(resultMetrics, forced) {
     const now = new Date();
     const elapsedSeconds = Math.floor((Date.now() - state.startedAt) / 1000);
 
-    const result = {
-      id: `${state.user.idNumber}_${state.startedAt}`,
-      name: state.user.name,
-      idNumber: state.user.idNumber,
-      email: state.user.email,
-      date: now.toISOString(),
+    const payload = {
+      documentNumber: state.user.idNumber,
+      examId: state.examId,
       score: resultMetrics.score,
-      percent: resultMetrics.percent,
-      correct: resultMetrics.correct,
-      incorrect: resultMetrics.incorrect,
-      timeUsed: elapsedSeconds,
+      correctAnswers: resultMetrics.correct,
+      incorrectAnswers: resultMetrics.incorrect,
+      percentage: resultMetrics.percent,
+      totalQuestions: state.preparedQuestions.length,
+      startedAt: new Date(state.startedAt).toISOString(),
+      finishedAt: now.toISOString(),
+      totalTimeSeconds: elapsedSeconds,
       forcedSubmit: forced,
-      totalQuestions: state.preparedQuestions.length
     };
 
-    store.results.push(result);
-    const currentAttempts = Number(store.config.attemptsById[state.user.idNumber] || 0);
-    store.config.attemptsById[state.user.idNumber] = currentAttempts + 1;
-    saveStore(store);
+    try {
+      const res = await fetch("/api/results/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
 
-    return result;
+      if (!res.ok) {
+        const data = await res.json();
+        showToast(data.error || "Error al guardar resultado", "error");
+      }
+    } catch {
+      showToast("Error de conexion al guardar resultado", "error");
+    }
   }
 
   function showResult(resultMetrics) {
@@ -441,22 +375,16 @@
     showSection(el.resultSection);
   }
 
-  function finalizeSubmission(forced = false) {
+  async function finalizeSubmission(forced = false) {
     if (state.submitted && !forced) return;
 
     state.submitted = true;
     clearInterval(state.timerInterval);
 
-    const expected = seededToken(state.user.idNumber, state.startedAt);
-    if (expected !== state.token) {
-      showToast("Sesion invalida detectada. Reinicia el examen.", "error");
-      clearSession();
-      showSection(el.welcomeSection);
-      return;
-    }
-
     const resultMetrics = computeResult();
-    appendResultAndPersist(resultMetrics, forced);
+    showLoader(true);
+    await submitResultToServer(resultMetrics, forced);
+    showLoader(false);
     clearSession();
     showResult(resultMetrics);
   }
@@ -490,55 +418,90 @@
     el.confirmAcceptBtn.addEventListener("click", onOk);
   }
 
-  function startTestFlow() {
+  async function startTestFlow() {
     if (!validateStartForm()) {
       showToast("Corrige los campos marcados", "error");
       return;
     }
 
-    const store = getStore();
     const user = {
       name: el.fullName.value.trim(),
       idNumber: el.idNumber.value.trim(),
-      email: el.email.value.trim().toLowerCase()
+      email: el.email.value.trim().toLowerCase(),
     };
 
-    const status = canUserStart(store, user.idNumber);
-    if (!status.ok) {
-      showToast(status.reason, "error");
-      return;
+    showLoader(true);
+
+    try {
+      const regRes = await fetch("/api/users/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: user.name,
+          documentNumber: user.idNumber,
+          email: user.email,
+        }),
+      });
+
+      if (!regRes.ok) {
+        const data = await regRes.json();
+        showToast(data.error || "Error al registrar usuario", "error");
+        showLoader(false);
+        return;
+      }
+
+      const valRes = await fetch("/api/users/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ documentNumber: user.idNumber }),
+      });
+
+      const valData = await valRes.json();
+
+      if (!valData.canStart) {
+        showToast(valData.reason || "No puedes iniciar el examen", "error");
+        showLoader(false);
+        return;
+      }
+
+      const examRes = await fetch("/api/exams/questions");
+      const examData = await examRes.json();
+
+      if (!examData.questions || examData.questions.length === 0) {
+        showToast("No hay preguntas configuradas", "error");
+        showLoader(false);
+        return;
+      }
+
+      const preparedQuestions = prepareQuestions(examData.questions);
+      const startedAt = Date.now();
+
+      state.user = user;
+      state.preparedQuestions = preparedQuestions;
+      state.answers = new Array(preparedQuestions.length).fill(null);
+      state.page = 0;
+      state.startedAt = startedAt;
+      state.submitted = false;
+      state.examId = examData.exam.id;
+      state.userId = valData.userId;
+
+      if (valData.timerEnabled) {
+        const minutes = valData.timerMinutes || 60;
+        state.endsAt = startedAt + minutes * 60 * 1000;
+      } else {
+        state.endsAt = null;
+      }
+
+      persistSession();
+      renderExam();
+      startTimerIfNeeded();
+      showSection(el.examSection);
+      showToast("Examen iniciado", "success");
+    } catch {
+      showToast("Error de conexion. Intenta de nuevo.", "error");
+    } finally {
+      showLoader(false);
     }
-
-    const preparedQuestions = prepareQuestions();
-    if (preparedQuestions.length < 1) {
-      showToast("No hay preguntas configuradas", "error");
-      return;
-    }
-
-    const startedAt = Date.now();
-    const token = seededToken(user.idNumber, startedAt);
-
-    state.user = user;
-    state.preparedQuestions = preparedQuestions;
-    state.answers = new Array(preparedQuestions.length).fill(null);
-    state.page = 0;
-    state.startedAt = startedAt;
-    state.submitted = false;
-    state.token = token;
-
-    if (store.config.timerEnabled) {
-      const customMinutes = Number(store.config.userTimes[user.idNumber]);
-      const minutes = Number.isFinite(customMinutes) && customMinutes > 0 ? customMinutes : Number(store.config.defaultMinutes || 60);
-      state.endsAt = startedAt + minutes * 60 * 1000;
-    } else {
-      state.endsAt = null;
-    }
-
-    persistSession();
-    renderExam();
-    startTimerIfNeeded();
-    showSection(el.examSection);
-    showToast("Examen iniciado", "success");
   }
 
   function handleSubmitAttempt() {
@@ -610,9 +573,20 @@
     });
   }
 
-  function init() {
+  async function ensureSeeded() {
+    try {
+      const res = await fetch("/api/seed", { method: "POST" });
+      await res.json();
+    } catch {
+      // seed endpoint may fail if already seeded, that's fine
+    }
+  }
+
+  async function init() {
     initTheme();
     bindEvents();
+
+    await ensureSeeded();
 
     if (!restoreSession()) {
       showSection(el.welcomeSection);
@@ -622,14 +596,11 @@
   }
 
   window.bootcampCore = {
-    STORAGE_KEY,
     SESSION_KEY,
     ADMIN_SESSION_KEY,
-    getStore,
-    saveStore,
     showToast,
     showLoader,
-    formatDuration
+    formatDuration,
   };
 
   document.addEventListener("DOMContentLoaded", init);

@@ -8,6 +8,7 @@
   let sortKey = "date";
   let sortDir = "desc";
   let currentPage = 1;
+  let totalPages = 1;
 
   const el = {
     welcomeSection: document.getElementById("welcomeSection"),
@@ -40,7 +41,7 @@
     resultsTableHeaders: Array.from(document.querySelectorAll("#resultsTable th[data-sort]")),
     pagePrevBtn: document.getElementById("pagePrevBtn"),
     pageNextBtn: document.getElementById("pageNextBtn"),
-    pageInfo: document.getElementById("pageInfo")
+    pageInfo: document.getElementById("pageInfo"),
   };
 
   function setFieldError(input, message) {
@@ -75,14 +76,6 @@
     return localStorage.getItem(window.bootcampCore.ADMIN_SESSION_KEY) === "1";
   }
 
-  function getStore() {
-    return window.bootcampCore.getStore();
-  }
-
-  function saveStore(store) {
-    window.bootcampCore.saveStore(store);
-  }
-
   function formatDate(value) {
     const dt = new Date(value);
     if (Number.isNaN(dt.getTime())) return "-";
@@ -91,61 +84,43 @@
       month: "2-digit",
       day: "2-digit",
       hour: "2-digit",
-      minute: "2-digit"
+      minute: "2-digit",
     });
   }
 
-  function compareValues(a, b, key) {
-    const left = a[key];
-    const right = b[key];
+  async function fetchResults() {
+    const search = el.searchInput.value.trim();
+    const dateFrom = el.dateFrom.value;
+    const dateTo = el.dateTo.value;
 
-    if (key === "date") {
-      return new Date(left).getTime() - new Date(right).getTime();
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    if (dateFrom) params.set("dateFrom", dateFrom);
+    if (dateTo) params.set("dateTo", dateTo);
+    params.set("page", String(currentPage));
+    params.set("pageSize", String(PAGE_SIZE));
+    params.set("sortBy", sortKey);
+    params.set("sortDir", sortDir);
+
+    try {
+      const res = await fetch(`/api/results/list?${params}`);
+      return await res.json();
+    } catch {
+      window.bootcampCore.showToast("Error al cargar resultados", "error");
+      return { rows: [], total: 0, page: 1, totalPages: 1 };
     }
-
-    if (typeof left === "number" && typeof right === "number") {
-      return left - right;
-    }
-
-    return String(left).localeCompare(String(right));
   }
 
-  function getFilteredRows() {
-    const store = getStore();
-    const search = el.searchInput.value.trim().toLowerCase();
-    const fromDate = el.dateFrom.value ? new Date(`${el.dateFrom.value}T00:00:00`).getTime() : null;
-    const toDate = el.dateTo.value ? new Date(`${el.dateTo.value}T23:59:59`).getTime() : null;
+  async function renderTable() {
+    const data = await fetchResults();
+    const rows = data.rows || [];
+    totalPages = data.totalPages || 1;
 
-    const filtered = store.results.filter((item) => {
-      const haystack = `${item.name} ${item.idNumber} ${item.email}`.toLowerCase();
-      const dt = new Date(item.date).getTime();
-
-      const matchesSearch = !search || haystack.includes(search);
-      const matchesFrom = !fromDate || dt >= fromDate;
-      const matchesTo = !toDate || dt <= toDate;
-
-      return matchesSearch && matchesFrom && matchesTo;
-    });
-
-    filtered.sort((a, b) => {
-      const value = compareValues(a, b, sortKey);
-      return sortDir === "asc" ? value : -value;
-    });
-
-    return filtered;
-  }
-
-  function renderTable() {
-    const rows = getFilteredRows();
-    const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
     if (currentPage > totalPages) currentPage = totalPages;
-
-    const start = (currentPage - 1) * PAGE_SIZE;
-    const pageRows = rows.slice(start, start + PAGE_SIZE);
 
     el.resultsTableBody.innerHTML = "";
 
-    if (pageRows.length === 0) {
+    if (rows.length === 0) {
       const tr = document.createElement("tr");
       const td = document.createElement("td");
       td.colSpan = 7;
@@ -153,16 +128,16 @@
       tr.appendChild(td);
       el.resultsTableBody.appendChild(tr);
     } else {
-      pageRows.forEach((item) => {
+      rows.forEach((item) => {
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td>${item.name}</td>
-          <td>${item.idNumber}</td>
-          <td>${item.email}</td>
-          <td>${formatDate(item.date)}</td>
-          <td>${item.score}</td>
-          <td>${item.percent}%</td>
-          <td>${window.bootcampCore.formatDuration(item.timeUsed || 0)}</td>
+          <td>${escapeHtml(item.name)}</td>
+          <td>${escapeHtml(item.idNumber)}</td>
+          <td>${escapeHtml(item.email)}</td>
+          <td>${escapeHtml(formatDate(item.date))}</td>
+          <td>${escapeHtml(String(item.score))}</td>
+          <td>${escapeHtml(String(Math.round(item.percent)))}%</td>
+          <td>${escapeHtml(window.bootcampCore.formatDuration(item.timeUsed || 0))}</td>
         `;
         el.resultsTableBody.appendChild(tr);
       });
@@ -173,92 +148,89 @@
     el.pageNextBtn.disabled = currentPage >= totalPages;
   }
 
-  function renderMetrics() {
-    const store = getStore();
-    const rows = getFilteredRows();
+  async function renderMetrics() {
+    try {
+      const res = await fetch("/api/results/stats");
+      const stats = await res.json();
 
-    const total = rows.length;
-    const avgScore = total ? Math.round(rows.reduce((acc, row) => acc + Number(row.score || 0), 0) / total) : 0;
-    const passCount = rows.filter((row) => Number(row.percent) >= 70).length;
-    const passRate = total ? Math.round((passCount / total) * 100) : 0;
-    const blockedCount = Object.values(store.config.blockedUsers).filter(Boolean).length;
+      const cards = [
+        { label: "Intentos", value: stats.total },
+        { label: "Promedio", value: `${stats.avgScore}/100` },
+        { label: "Aprobacion", value: `${stats.passRate}%` },
+        { label: "Usuarios bloqueados", value: stats.blockedCount },
+      ];
 
-    const cards = [
-      { label: "Intentos", value: total },
-      { label: "Promedio", value: `${avgScore}/100` },
-      { label: "Aprobacion", value: `${passRate}%` },
-      { label: "Usuarios bloqueados", value: blockedCount }
-    ];
-
-    el.quickMetrics.innerHTML = cards
-      .map((card) => `<article class="metric-card"><p>${card.label}</p><h3>${card.value}</h3></article>`)
-      .join("");
+      el.quickMetrics.innerHTML = cards
+        .map((card) => `<article class="metric-card"><p>${card.label}</p><h3>${card.value}</h3></article>`)
+        .join("");
+    } catch {
+      window.bootcampCore.showToast("Error al cargar metricas", "error");
+    }
   }
 
-  function renderChart() {
-    const rows = getFilteredRows();
-    const canvas = el.resultsChart;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+  async function renderChart() {
+    try {
+      const res = await fetch("/api/results/chart");
+      const buckets = await res.json();
 
-    const dpr = window.devicePixelRatio || 1;
-    const width = canvas.clientWidth || 600;
-    const height = canvas.height || 120;
-    canvas.width = width * dpr;
-    canvas.height = height * dpr;
-    ctx.scale(dpr, dpr);
+      const canvas = el.resultsChart;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
 
-    ctx.clearRect(0, 0, width, height);
+      const dpr = window.devicePixelRatio || 1;
+      const width = canvas.clientWidth || 600;
+      const height = canvas.height || 120;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, height);
 
-    const buckets = [
-      { label: "0-39", count: 0 },
-      { label: "40-59", count: 0 },
-      { label: "60-79", count: 0 },
-      { label: "80-100", count: 0 }
-    ];
+      const bucketData = [
+        { label: "0-39", count: buckets["0-39"] || 0 },
+        { label: "40-59", count: buckets["40-59"] || 0 },
+        { label: "60-79", count: buckets["60-79"] || 0 },
+        { label: "80-100", count: buckets["80-100"] || 0 },
+      ];
 
-    rows.forEach((row) => {
-      const p = Number(row.percent || 0);
-      if (p < 40) buckets[0].count += 1;
-      else if (p < 60) buckets[1].count += 1;
-      else if (p < 80) buckets[2].count += 1;
-      else buckets[3].count += 1;
-    });
+      const max = Math.max(1, ...bucketData.map((b) => b.count));
+      const chartTop = 8;
+      const chartHeight = height - 30;
+      const colWidth = width / bucketData.length;
 
-    const max = Math.max(1, ...buckets.map((b) => b.count));
-    const chartTop = 8;
-    const chartHeight = height - 30;
-    const colWidth = width / buckets.length;
+      bucketData.forEach((bucket, index) => {
+        const barHeight = (bucket.count / max) * chartHeight;
+        const x = index * colWidth + colWidth * 0.2;
+        const y = chartTop + (chartHeight - barHeight);
+        const w = colWidth * 0.6;
 
-    buckets.forEach((bucket, index) => {
-      const barHeight = (bucket.count / max) * chartHeight;
-      const x = index * colWidth + colWidth * 0.2;
-      const y = chartTop + (chartHeight - barHeight);
-      const w = colWidth * 0.6;
+        ctx.fillStyle = "rgba(10, 132, 255, 0.85)";
+        ctx.fillRect(x, y, w, barHeight);
 
-      ctx.fillStyle = "rgba(10, 132, 255, 0.85)";
-      ctx.fillRect(x, y, w, barHeight);
+        ctx.fillStyle = "rgba(110, 130, 150, 0.95)";
+        ctx.font = "12px Manrope";
+        ctx.textAlign = "center";
+        ctx.fillText(bucket.label, x + w / 2, height - 8);
 
-      ctx.fillStyle = "rgba(110, 130, 150, 0.95)";
-      ctx.font = "12px Manrope";
-      ctx.textAlign = "center";
-      ctx.fillText(bucket.label, x + w / 2, height - 8);
-
-      ctx.fillStyle = "rgba(31, 42, 55, 0.95)";
-      ctx.fillText(String(bucket.count), x + w / 2, y - 4);
-    });
+        ctx.fillStyle = "rgba(31, 42, 55, 0.95)";
+        ctx.fillText(String(bucket.count), x + w / 2, y - 4);
+      });
+    } catch {
+      window.bootcampCore.showToast("Error al cargar grafico", "error");
+    }
   }
 
-  function refreshConfigView() {
-    const store = getStore();
-    el.cfgTimerEnabled.checked = Boolean(store.config.timerEnabled);
+  async function refreshConfigView() {
+    try {
+      const res = await fetch("/api/settings/global");
+      const config = await res.json();
+      el.cfgTimerEnabled.checked = Boolean(config.timerEnabled);
+    } catch {
+      // ignore
+    }
   }
 
-  function refreshAll() {
-    refreshConfigView();
-    renderMetrics();
-    renderTable();
-    renderChart();
+  async function refreshAll() {
+    await Promise.all([refreshConfigView(), renderMetrics(), renderTable(), renderChart()]);
   }
 
   function updateSort(header) {
@@ -276,7 +248,7 @@
     renderTable();
   }
 
-  function upsertUserTime() {
+  async function upsertUserTime() {
     const userId = el.cfgUserId.value.trim();
     const minutes = Number(el.cfgUserMinutes.value);
 
@@ -290,79 +262,121 @@
       return;
     }
 
-    const store = getStore();
-    store.config.userTimes[userId] = minutes;
-    saveStore(store);
-    window.bootcampCore.showToast("Tiempo asignado", "success");
-    refreshAll();
-  }
+    try {
+      const res = await fetch("/api/settings/user-time", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ documentNumber: userId, timerMinutes: minutes }),
+      });
 
-  function toggleUserExam() {
-    const userId = el.cfgUserId.value.trim();
-    if (!/^\d+$/.test(userId)) {
-      window.bootcampCore.showToast("Ingresa una cedula valida", "error");
-      return;
-    }
-
-    const store = getStore();
-    const nextValue = Boolean(el.cfgEnableUserExam.checked);
-    store.config.userExamEnabled[userId] = nextValue;
-    saveStore(store);
-    window.bootcampCore.showToast(nextValue ? "Examen activado para usuario" : "Examen desactivado para usuario", "info");
-  }
-
-  function toggleUserBlocked() {
-    const userId = el.cfgUserId.value.trim();
-    if (!/^\d+$/.test(userId)) {
-      window.bootcampCore.showToast("Ingresa una cedula valida", "error");
-      return;
-    }
-
-    const store = getStore();
-    const current = Boolean(store.config.blockedUsers[userId]);
-    store.config.blockedUsers[userId] = !current;
-    saveStore(store);
-    window.bootcampCore.showToast(!current ? "Usuario bloqueado" : "Usuario desbloqueado", "warning");
-    refreshAll();
-  }
-
-  function resetAttemptsForUser() {
-    const userId = el.cfgUserId.value.trim();
-    if (!/^\d+$/.test(userId)) {
-      window.bootcampCore.showToast("Ingresa una cedula valida", "error");
-      return;
-    }
-
-    const store = getStore();
-    delete store.config.attemptsById[userId];
-    store.results = store.results.filter((row) => row.idNumber !== userId);
-    saveStore(store);
-
-    const rawSession = localStorage.getItem(window.bootcampCore.SESSION_KEY);
-    if (rawSession) {
-      try {
-        const active = JSON.parse(rawSession);
-        if (active?.user?.idNumber === userId) {
-          localStorage.removeItem(window.bootcampCore.SESSION_KEY);
-        }
-      } catch (error) {
-        localStorage.removeItem(window.bootcampCore.SESSION_KEY);
+      if (res.ok) {
+        window.bootcampCore.showToast("Tiempo asignado", "success");
+      } else {
+        const data = await res.json();
+        window.bootcampCore.showToast(data.error || "Error", "error");
       }
+    } catch {
+      window.bootcampCore.showToast("Error de conexion", "error");
+    }
+  }
+
+  async function toggleUserExam() {
+    const userId = el.cfgUserId.value.trim();
+    if (!/^\d+$/.test(userId)) {
+      window.bootcampCore.showToast("Ingresa una cedula valida", "error");
+      return;
     }
 
-    window.bootcampCore.showToast("Intentos reiniciados", "success");
-    refreshAll();
+    const enabled = Boolean(el.cfgEnableUserExam.checked);
+
+    try {
+      const res = await fetch("/api/settings/toggle-exam", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ documentNumber: userId, enabled }),
+      });
+
+      if (res.ok) {
+        window.bootcampCore.showToast(enabled ? "Examen activado para usuario" : "Examen desactivado para usuario", "info");
+      }
+    } catch {
+      window.bootcampCore.showToast("Error de conexion", "error");
+    }
   }
 
-  function saveTimerGlobalSetting() {
-    const store = getStore();
-    store.config.timerEnabled = Boolean(el.cfgTimerEnabled.checked);
-    saveStore(store);
-    window.bootcampCore.showToast("Configuracion guardada", "success");
+  async function toggleUserBlocked() {
+    const userId = el.cfgUserId.value.trim();
+    if (!/^\d+$/.test(userId)) {
+      window.bootcampCore.showToast("Ingresa una cedula valida", "error");
+      return;
+    }
+
+    try {
+      const valRes = await fetch("/api/users/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ documentNumber: userId }),
+      });
+      const valData = await valRes.json();
+
+      const currentlyBlocked = valData.reason && valData.reason.includes("bloqueado");
+
+      const res = await fetch("/api/users/block", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ documentNumber: userId, blocked: !currentlyBlocked }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        window.bootcampCore.showToast(data.blocked ? "Usuario bloqueado" : "Usuario desbloqueado", "warning");
+        refreshAll();
+      } else {
+        const errData = await res.json();
+        window.bootcampCore.showToast(errData.error || "Error", "error");
+      }
+    } catch {
+      window.bootcampCore.showToast("Error de conexion", "error");
+    }
   }
 
-  function getRowsForExport() {
-    return getFilteredRows();
+  async function resetAttemptsForUser() {
+    const userId = el.cfgUserId.value.trim();
+    if (!/^\d+$/.test(userId)) {
+      window.bootcampCore.showToast("Ingresa una cedula valida", "error");
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/users/reset-attempts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ documentNumber: userId }),
+      });
+
+      if (res.ok) {
+        window.bootcampCore.showToast("Intentos reiniciados", "success");
+        refreshAll();
+      } else {
+        const data = await res.json();
+        window.bootcampCore.showToast(data.error || "Error", "error");
+      }
+    } catch {
+      window.bootcampCore.showToast("Error de conexion", "error");
+    }
+  }
+
+  async function saveTimerGlobalSetting() {
+    try {
+      await fetch("/api/settings/global", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ timerEnabled: Boolean(el.cfgTimerEnabled.checked) }),
+      });
+      window.bootcampCore.showToast("Configuracion guardada", "success");
+    } catch {
+      window.bootcampCore.showToast("Error de conexion", "error");
+    }
   }
 
   function escapeHtml(value) {
@@ -374,74 +388,93 @@
       .replace(/'/g, "&#039;");
   }
 
-  function exportExcel() {
-    const rows = getRowsForExport();
+  async function exportExcel() {
+    const params = new URLSearchParams();
+    const search = el.searchInput.value.trim();
+    const dateFrom = el.dateFrom.value;
+    const dateTo = el.dateTo.value;
 
-    if (rows.length === 0) {
-      window.bootcampCore.showToast("No hay filas para exportar", "warning");
-      return;
-    }
+    if (search) params.set("search", search);
+    if (dateFrom) params.set("dateFrom", dateFrom);
+    if (dateTo) params.set("dateTo", dateTo);
+    params.set("page", "1");
+    params.set("pageSize", "10000");
+    params.set("sortBy", sortKey);
+    params.set("sortDir", sortDir);
 
-    const bodyRows = rows
-      .map(
-        (row) => `
+    try {
+      const res = await fetch(`/api/results/list?${params}`);
+      const data = await res.json();
+      const rows = data.rows || [];
+
+      if (rows.length === 0) {
+        window.bootcampCore.showToast("No hay filas para exportar", "warning");
+        return;
+      }
+
+      const bodyRows = rows
+        .map(
+          (row) => `
           <tr>
             <td>${escapeHtml(row.name)}</td>
             <td>${escapeHtml(row.idNumber)}</td>
             <td>${escapeHtml(row.email)}</td>
             <td>${escapeHtml(formatDate(row.date))}</td>
-            <td>${escapeHtml(row.score)}</td>
-            <td>${escapeHtml(row.percent)}%</td>
+            <td>${escapeHtml(String(row.score))}</td>
+            <td>${escapeHtml(String(Math.round(row.percent)))}%</td>
             <td>${escapeHtml(window.bootcampCore.formatDuration(row.timeUsed || 0))}</td>
           </tr>
         `
-      )
-      .join("");
+        )
+        .join("");
 
-    const html = `
-      <html xmlns:o="urn:schemas-microsoft-com:office:office"
-            xmlns:x="urn:schemas-microsoft-com:office:excel"
-            xmlns="http://www.w3.org/TR/REC-html40">
-        <head>
-          <meta charset="UTF-8" />
-          <style>
-            table { border-collapse: collapse; width: 100%; font-family: Arial, sans-serif; }
-            th { background: #0a84ff; color: #fff; padding: 8px; border: 1px solid #d6deea; }
-            td { padding: 8px; border: 1px solid #d6deea; }
-            tr:nth-child(even) td { background: #f5f8fc; }
-          </style>
-        </head>
-        <body>
-          <table>
-            <thead>
-              <tr>
-                <th style="width:200px;">Nombre</th>
-                <th style="width:120px;">Cedula</th>
-                <th style="width:220px;">Correo</th>
-                <th style="width:170px;">Fecha</th>
-                <th style="width:100px;">Puntaje</th>
-                <th style="width:110px;">Porcentaje</th>
-                <th style="width:130px;">Tiempo usado</th>
-              </tr>
-            </thead>
-            <tbody>${bodyRows}</tbody>
-          </table>
-        </body>
-      </html>
-    `;
+      const html = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:x="urn:schemas-microsoft-com:office:excel"
+              xmlns="http://www.w3.org/TR/REC-html40">
+          <head>
+            <meta charset="UTF-8" />
+            <style>
+              table { border-collapse: collapse; width: 100%; font-family: Arial, sans-serif; }
+              th { background: #0a84ff; color: #fff; padding: 8px; border: 1px solid #d6deea; }
+              td { padding: 8px; border: 1px solid #d6deea; }
+              tr:nth-child(even) td { background: #f5f8fc; }
+            </style>
+          </head>
+          <body>
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:200px;">Nombre</th>
+                  <th style="width:120px;">Cedula</th>
+                  <th style="width:220px;">Correo</th>
+                  <th style="width:170px;">Fecha</th>
+                  <th style="width:100px;">Puntaje</th>
+                  <th style="width:110px;">Porcentaje</th>
+                  <th style="width:130px;">Tiempo usado</th>
+                </tr>
+              </thead>
+              <tbody>${bodyRows}</tbody>
+            </table>
+          </body>
+        </html>
+      `;
 
-    const blob = new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    const datePart = new Date().toISOString().slice(0, 10);
-    link.href = url;
-    link.download = `reporte_test_${datePart}.xls`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+      const blob = new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const datePart = new Date().toISOString().slice(0, 10);
+      link.href = url;
+      link.download = `reporte_test_${datePart}.xls`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
 
-    window.bootcampCore.showToast("Archivo Excel exportado", "success");
+      window.bootcampCore.showToast("Archivo Excel exportado", "success");
+    } catch {
+      window.bootcampCore.showToast("Error al exportar", "error");
+    }
   }
 
   function bindAdminEvents() {
@@ -483,12 +516,6 @@
     window.addEventListener("bootcamp:admin-open", () => {
       if (!isAdminActive()) return;
       showAdminPanel();
-    });
-
-    window.addEventListener("bootcamp:store-updated", () => {
-      if (isAdminActive() && !el.adminSection.classList.contains("hidden")) {
-        refreshAll();
-      }
     });
 
     window.addEventListener("resize", () => {
